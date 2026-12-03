@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Privacy Policy - Home Assistant IP Camera</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Navbar Header -->
+    <header>
+        <nav class="navbar">
+            <a href="index.html" class="brand-link" title="Return to Home">
+                <img src="assets/icon.png" alt="Home Assistant IP Camera Icon" class="brand-icon">
+                <span>Home Assistant IP Camera</span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="privacy.html" class="active">Privacy Policy</a></li>
+                <li><a href="terms.html">Terms of Usage</a></li>
+                <li><a href="privacy.html" class="btn-nav">Data Safety</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main class="container">
+        <div class="page-header">
+            <h1>Privacy Policy & Data Handling Disclosures</h1>
+            <div class="meta">App Name: <strong>Home Assistant IP Camera</strong> | Package: <code>com.mukeshsaw.haipcamera</code> | Effective Date: March 12, 2026</div>
+        </div>
+
+        <div class="policy-content">
+            <!-- 1. Overview -->
+            <section class="policy-section">
+                <h2>1. Overview & Commitment to Privacy</h2>
+                <p><strong>Home Assistant IP Camera</strong> ("the App"), developed by <strong>Mukesh Saw</strong>, is designed as a local home automation utility that turns your Android device into a dedicated IP camera server. We value your privacy and are committed to complete transparency regarding our data handling procedures for personal and sensitive user data.</p>
+
+                <div class="policy-highlight">
+                    <p><strong>LOCAL WI-FI ONLY GUARANTEE:</strong> The App operates entirely within your local Wi-Fi / Local Area Network (LAN). No video, audio, network credentials, sensor data, or personal information is ever collected, transmitted, stored, or processed on external cloud servers or shared with any third parties.</p>
+                </div>
+            </section>
+
+            <!-- 2. Personal and Sensitive Data Handling Procedures -->
+            <section class="policy-section">
+                <h2>2. Personal & Sensitive Data Handling Procedures</h2>
+                <p>To perform its advertised core function—serving as a local RTSP camera feed for Home Assistant—the App requests access to specific Android device permissions. Below is a detailed breakdown of how each type of personal and sensitive data is handled:</p>
+
+                <h3>A. Camera Data (`android.permission.CAMERA`)</h3>
+                <ul>
+                    <li><strong>Purpose:</strong> The App accesses device camera hardware (main, ultra-wide, telephoto, and front lenses) to capture real-time video feeds.</li>
+                    <li><strong>Handling Procedure:</strong> Video frames are encoded in real-time on your device's hardware processor and streamed directly to your local Wi-Fi network via RTSP (Real-Time Streaming Protocol). Video stream data is NEVER saved to cloud servers or transmitted over the public internet by the App.</li>
+                    <li><strong>Storage:</strong> Live video streams are processed in transient memory. If you manually trigger local video recording or take a snapshot photo, the file is saved strictly in your device's local storage (`Movies/HAIPCamera_*.mp4`) under your sole physical control.</li>
+                </ul>
+
+                <h3>B. Audio Data (`android.permission.RECORD_AUDIO`)</h3>
+                <ul>
+                    <li><strong>Purpose:</strong> The App accesses the device microphone to capture live audio for the RTSP stream.</li>
+                    <li><strong>Handling Procedure:</strong> Audio streams are multiplexed with video in real-time for local network playback. Audio data is never recorded without user initiation and is never uploaded to remote locations.</li>
+                </ul>
+
+                <h3>C. Wi-Fi & Network State (`android.permission.ACCESS_WIFI_STATE` & `INTERNET`)</h3>
+                <ul>
+                    <li><strong>Purpose:</strong> The App reads the local Wi-Fi interface IP address (`e.g., 192.168.1.X`) to construct the RTSP endpoint (`rtsp://<local-ip>:8554/live`) and run the local HTTP REST server (`http://<local-ip>:8080/status`).</li>
+                    <li><strong>Handling Procedure:</strong> The network state is used locally to bind ports 8554 and 8080 on your device. IP address information stays on the device and is displayed only to you in the user interface.</li>
+                </ul>
+
+                <h3>D. Foreground Service & Background Access (`FOREGROUND_SERVICE`, `CAMERA`, `MICROPHONE`)</h3>
+                <ul>
+                    <li><strong>Purpose:</strong> Allows the camera and microphone stream to remain operational when the App is minimized, allowing your phone to function as a continuous home security camera.</li>
+                    <li><strong>Handling Procedure:</strong> A persistent Android status bar notification clearly displays that monitoring is active, ensuring complete user awareness. The service can be stopped instantly at any time via the notification's "STOP CAMERA" action button.</li>
+                </ul>
+
+                <h3>E. Notification Permission (`POST_NOTIFICATIONS`)</h3>
+                <ul>
+                    <li><strong>Purpose:</strong> Displays active system monitoring status notifications as mandated by Android OS safety guidelines.</li>
+                </ul>
+            </section>
+
+            <!-- 3. Local Network Operation -->
+            <section class="policy-section">
+                <h2>3. Local Network (LAN) Operation & Architecture</h2>
+                <p>All streaming communications occur exclusively on your private Local Area Network (LAN):</p>
+                <ul>
+                    <li><strong>RTSP Server Port 8554:</strong> Streams real-time audio and video feeds to authorized local clients (such as Home Assistant, NVRs, or VLC player).</li>
+                    <li><strong>HTTP REST Control Center Port 8080:</strong> Allows Home Assistant integration to query local status (`/status`) and send control commands (`/flash`, `/lens`, `/shutter`, `/record`, `/mode`, `/orientation`).</li>
+                </ul>
+                <p>Data transmission stays strictly between your Android device and local clients connected to the same Wi-Fi router. The App does not establish connections to any developer-owned or third-party cloud infrastructure.</p>
+            </section>
+
+            <!-- 4. Data Collection, Retention, and Deletion -->
+            <section class="policy-section">
+                <h2>4. Data Collection, Retention, & Deletion Policies</h2>
+                <ul>
+                    <li><strong>Zero Cloud Data Collection:</strong> We collect zero personal data, zero telemetry, zero analytics, zero advertising IDs, and zero location data.</li>
+                    <li><strong>Data Retention:</strong> Because we do not collect or store user data on external servers, there is no user data retained on any remote databases.</li>
+                    <li><strong>Local File Deletion:</strong> Any local MP4 video recordings or photo snapshots stored in your device's internal memory can be deleted at any time through your Android file manager or media gallery. Uninstalling the App removes all app settings and internal cache.</li>
+                </ul>
+            </section>
+
+            <!-- 5. Data Security Procedures -->
+            <section class="policy-section">
+                <h2>5. Data Security Procedures</h2>
+                <p>We prioritize secure data handling procedures for personal and sensitive user data:</p>
+                <ul>
+                    <li><strong>RTSP Authentication:</strong> The App provides built-in Digest/Basic username and password protection for the RTSP stream to prevent unauthorized devices on your local network from accessing your video feed.</li>
+                    <li><strong>Local Network Confinement:</strong> Network traffic is restricted to your private Wi-Fi network. Streams are not exposed to the public internet unless you explicitly configure your own private VPN or reverse proxy.</li>
+                    <li><strong>Prominent In-App Disclosures:</strong> Before camera or microphone access is granted, the App displays an explicit prominent disclosure dialog explaining data usage and requiring active user acceptance.</li>
+                    <li><strong>User Control & Notification:</strong> An active foreground service notification is displayed whenever camera background monitoring is active, providing immediate visual transparency.</li>
+                </ul>
+            </section>
+
+            <!-- 6. Third-Party Sharing & Services -->
+            <section class="policy-section">
+                <h2>6. Third-Party Data Sharing</h2>
+                <p>We do NOT share, sell, trade, rent, or transfer any personal or sensitive user data to third parties. The App contains no third-party analytics SDKs, no advertising SDKs, no tracking software, and no external code libraries that transmit user data.</p>
+            </section>
+
+            <!-- 7. Children's Privacy -->
+            <section class="policy-section">
+                <h2>7. Children's Privacy</h2>
+                <p>The App is designed as a home automation utility and does not target children under the age of 13. We do not knowingly collect personal information from children.</p>
+            </section>
+
+            <!-- 8. Changes to Privacy Policy -->
+            <section class="policy-section">
+                <h2>8. Changes to This Privacy Policy</h2>
+                <p>We may update our Privacy Policy from time to time to reflect policy or feature changes. Any updates will be posted on this web page with a revised "Effective Date".</p>
+            </section>
+
+            <!-- 9. Contact Information -->
+            <section class="policy-section">
+                <h2>9. Developer Contact Information</h2>
+                <p>If you have questions, concerns, or requests regarding this Privacy Policy or your data privacy, please contact the developer:</p>
+                <ul>
+                    <li><strong>Developer / Organization:</strong> Mukesh Saw</li>
+                    <li><strong>Application:</strong> Home Assistant IP Camera (<code>com.mukeshsaw.haipcamera</code>)</li>
+                    <li><strong>Email:</strong> <a href="mailto:mukeshsaw22@gmail.com" style="color: #38bdf8;">mukeshsaw22@gmail.com</a></li>
+                </ul>
+            </section>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer>
+        <div class="footer-content">
+            <div class="footer-brand">
+                <a href="index.html">
+                    <img src="assets/icon.png" alt="Logo">
+                </a>
+                <span>Home Assistant IP Camera</span>
+            </div>
+            <ul class="footer-links">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="privacy.html">Privacy Policy</a></li>
+                <li><a href="terms.html">Terms of Usage</a></li>
+            </ul>
+        </div>
+        <div class="copyright">
+            &copy; 2026 Home Assistant IP Camera (com.mukeshsaw.haipcamera) by Mukesh Saw. All rights reserved.
+        </div>
+    </footer>
+</body>
+</html>
