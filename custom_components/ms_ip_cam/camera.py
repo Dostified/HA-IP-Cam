@@ -32,7 +32,7 @@ class MyProCamera(CoordinatorEntity[HAIPCameraCoordinator], Camera):
     def device_info(self) -> dict[str, Any]:
         return {
             "identifiers": {(DOMAIN, self.coordinator.entry_id)},
-            "name": f"Home Assistant IP Camera ({self.coordinator.ip_address})",
+            "name": self.coordinator.device_name,
             "manufacturer": "Mukesh Saw",
             "model": "Android IP Camera",
             "sw_version": SW_VERSION,
