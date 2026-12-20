@@ -27,6 +27,7 @@ class HAIPCameraCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         rtsp_url: str,
         ip_address: str,
         http_port: int,
+        device_name: str | None = None,
     ) -> None:
         super().__init__(
             hass,
@@ -38,6 +39,7 @@ class HAIPCameraCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.rtsp_url = rtsp_url
         self.ip_address = ip_address
         self.http_port = http_port
+        self.device_name = device_name or f"Home Assistant IP Camera ({ip_address})"
         self._base_url = f"http://{ip_address}:{http_port}"
 
     async def _async_update_data(self) -> dict[str, Any]:
