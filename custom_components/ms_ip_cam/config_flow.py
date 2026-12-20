@@ -26,6 +26,7 @@ _LOGGER = logging.getLogger(__name__)
 SERVICE_TYPE = "_msipcam._tcp.local."
 DEFAULT_RTSP_PORT = 8554
 DEFAULT_HTTP_PORT = 8080
+HTTP_PORT_CANDIDATES = (8080, 8081, 8082, 8083, 8084, 8085, 8088, 8090)
 DEFAULT_RTSP_PATH = "/live"
 MANUAL_OPTION = "__manual__"
 
@@ -178,17 +179,22 @@ class HAIPCameraConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._cred_error: str | None = None
 
     async def _async_probe_status(self, ip: str, http_port: int) -> dict[str, Any] | None:
-        """Query the phone's /status endpoint."""
+        """Query the phone's /status endpoint and verify it belongs to MS IP Cam."""
         session = async_get_clientsession(self.hass)
         try:
             async with session.get(
                 f"http://{ip}:{http_port}/status",
-                timeout=ClientTimeout(total=5),
+                timeout=ClientTimeout(total=3),
             ) as response:
                 if response.status != 200:
                     return None
                 data = await response.json(content_type=None)
-                return data if isinstance(data, dict) else None
+                if not isinstance(data, dict):
+                    return None
+                # Ignore unrelated local servers (e.g. another app on port 8080).
+                if "mode" not in data or "lens" not in data:
+                    return None
+                return data
         except (ClientError, TimeoutError, ValueError):
             return None
 
@@ -260,9 +266,17 @@ class HAIPCameraConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         fallback_device_name: str | None = None,
     ) -> tuple[bool, dict[str, Any] | None]:
         """Contact /status and populate self._camera_info without overwriting user-specified URL parts."""
-        status = await self._async_probe_status(ip, http_port)
+        ports_to_try = [http_port] + [p for p in HTTP_PORT_CANDIDATES if p != http_port]
+        status: dict[str, Any] | None = None
+        matched_port = http_port
+        for candidate_port in ports_to_try:
+            status = await self._async_probe_status(ip, candidate_port)
+            if status is not None:
+                matched_port = candidate_port
+                break
         if status is None:
             return False, None
+        http_port = matched_port
 
         if not explicit_port and status.get("rtsp_port"):
             try:
