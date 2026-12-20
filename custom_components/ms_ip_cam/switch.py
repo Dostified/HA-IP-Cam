@@ -1,71 +1,53 @@
+"""Switch platform for Home Assistant IP Camera."""
+
+from __future__ import annotations
+
+from typing import Any
+
 from homeassistant.components.switch import SwitchEntity
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
-import logging
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-_LOGGER = logging.getLogger(__name__)
-DOMAIN = "ha_ip_camera"
+from .coordinator import DOMAIN, HAIPCameraCoordinator
 
-class HACamEntity(SwitchEntity):
-    """Base entity for Home Assistant IP Camera."""
+
+class FlashlightSwitch(CoordinatorEntity[HAIPCameraCoordinator], SwitchEntity):
+    """Flashlight control for Home Assistant IP Camera."""
+
     _attr_has_entity_name = True
-    
-    def __init__(self, entry_id, ip_address, http_port):
-        self._entry_id = entry_id
-        self._ip = ip_address
-        self._port = http_port
+    _attr_name = "Flashlight"
+    _attr_icon = "mdi:flashlight"
+
+    def __init__(self, coordinator: HAIPCameraCoordinator) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{coordinator.entry_id}_flashlight"
 
     @property
-    def device_info(self):
+    def device_info(self) -> dict[str, Any]:
         return {
-            "identifiers": {(DOMAIN, self._entry_id)},
+            "identifiers": {(DOMAIN, self.coordinator.entry_id)},
         }
 
-class FlashlightSwitch(HACamEntity):
-    """Flashlight control for Home Assistant IP Camera."""
-    
-    def __init__(self, entry_id, ip_address, http_port):
-        super().__init__(entry_id, ip_address, http_port)
-        self._attr_name = "Flashlight"
-        self._attr_unique_id = f"{entry_id}_flashlight"
-        self._attr_icon = "mdi:flashlight"
-        self._is_on = False
-
     @property
-    def is_on(self):
-        return self._is_on
+    def is_on(self) -> bool:
+        data = self.coordinator.data or {}
+        return bool(data.get("flash", False))
 
-    async def async_update(self):
-        try:
-            session = async_get_clientsession(self.hass)
-            async with session.get(f"http://{self._ip}:{self._port}/status", timeout=5) as response:
-                if response.status == 200:
-                    data = await response.json()
-                    self._is_on = data.get("flash", False)
-                    self._attr_available = True
-                else:
-                    self._attr_available = False
-        except Exception:
-            self._attr_available = False
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        await self.coordinator.async_send_command("/flash?state=on")
+        await self.coordinator.async_request_refresh()
 
-    async def async_turn_on(self, **kwargs):
-        try:
-            session = async_get_clientsession(self.hass)
-            await session.get(f"http://{self._ip}:{self._port}/flash?state=on", timeout=3)
-            self._is_on = True
-        except Exception:
-            pass
-
-    async def async_turn_off(self, **kwargs):
-        try:
-            session = async_get_clientsession(self.hass)
-            await session.get(f"http://{self._ip}:{self._port}/flash?state=off", timeout=3)
-            self._is_on = False
-        except Exception:
-            pass
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        await self.coordinator.async_send_command("/flash?state=off")
+        await self.coordinator.async_request_refresh()
 
 
-async def async_setup_entry(hass, entry, async_add_entities):
-    data = hass.data[DOMAIN][entry.entry_id]
-    async_add_entities([
-        FlashlightSwitch(entry.entry_id, data["ip_address"], data["http_port"])
-    ])
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    async_add_entities: AddEntitiesCallback,
+) -> None:
+    coordinator: HAIPCameraCoordinator = hass.data[DOMAIN][entry.entry_id]
+    async_add_entities([FlashlightSwitch(coordinator)])

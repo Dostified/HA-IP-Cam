@@ -1,0 +1,21 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect Android IP Camera",
+        "description": "Enter the RTSP URL shown in the MS IP Cam app and its HTTP control port.",
+        "data": {
+          "rtsp_url": "RTSP Stream URL",
+          "http_port": "HTTP Control Port"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not connect to the phone's HTTP control server. Check IP, port, and Wi-Fi.",
+      "invalid_rtsp_url": "Please enter a valid rtsp:// stream URL."
+    },
+    "abort": {
+      "already_configured": "This camera is already configured."
+    }
+  }
+}

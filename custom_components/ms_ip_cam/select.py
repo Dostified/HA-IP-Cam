@@ -1,131 +1,122 @@
+"""Select entities for Home Assistant IP Camera."""
+
+from __future__ import annotations
+
+from typing import Any
+from urllib.parse import quote
+
 from homeassistant.components.select import SelectEntity
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
-import logging
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-_LOGGER = logging.getLogger(__name__)
-DOMAIN = "ha_ip_camera"
+from .coordinator import DOMAIN, HAIPCameraCoordinator
 
-class HACamSelectEntity(SelectEntity):
+DEFAULT_LENSES = ["Main", "Front", "Ultrawide", "Telephoto"]
+
+
+class HACamSelectEntity(CoordinatorEntity[HAIPCameraCoordinator], SelectEntity):
+    """Base select entity backed by the shared camera coordinator."""
+
     _attr_has_entity_name = True
-    
-    def __init__(self, entry_id, ip_address, http_port):
-        self._entry_id = entry_id
-        self._ip = ip_address
-        self._port = http_port
+
+    def __init__(self, coordinator: HAIPCameraCoordinator) -> None:
+        super().__init__(coordinator)
 
     @property
-    def device_info(self):
+    def device_info(self) -> dict[str, Any]:
         return {
-            "identifiers": {(DOMAIN, self._entry_id)},
+            "identifiers": {(DOMAIN, self.coordinator.entry_id)},
         }
+
 
 class HACamLensSelect(HACamSelectEntity):
     """Lens selection entity for Home Assistant IP Camera."""
-    
-    def __init__(self, entry_id, ip_address: str, http_port: int):
-        super().__init__(entry_id, ip_address, http_port)
-        self._attr_name = "Lens Switcher"
-        self._attr_unique_id = f"{entry_id}_lens"
-        self._attr_icon = "mdi:camera-flip"
-        self._attr_options = ["Main", "Front", "Ultrawide", "Telephoto"]
-        self._attr_current_option = "Main"
-        self._map = {"Main": "main", "Front": "front", "Ultrawide": "ultrawide", "Telephoto": "telephoto"}
-        self._reverse_map = {v: k for k, v in self._map.items()}
 
-    async def async_update(self):
-        try:
-            session = async_get_clientsession(self.hass)
-            async with session.get(f"http://{self._ip}:{self._port}/status", timeout=5) as response:
-                if response.status == 200:
-                    data = await response.json()
-                    lens = data.get("lens", "main")
-                    self._attr_current_option = self._reverse_map.get(lens, "Main")
-                    self._attr_available = True
-                else:
-                    self._attr_available = False
-        except Exception:
-            self._attr_available = False
+    _attr_name = "Lens Switcher"
+    _attr_icon = "mdi:camera-flip"
+
+    def __init__(self, coordinator: HAIPCameraCoordinator) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{coordinator.entry_id}_lens"
+
+    @property
+    def options(self) -> list[str]:
+        data = self.coordinator.data or {}
+        lenses = data.get("available_lenses")
+        if isinstance(lenses, list) and lenses:
+            return [str(label) for label in lenses]
+        return DEFAULT_LENSES
+
+    @property
+    def current_option(self) -> str | None:
+        data = self.coordinator.data or {}
+        lens = str(data.get("lens", "main")).lower()
+        for option in self.options:
+            if option.lower() == lens:
+                return option
+        return self.options[0] if self.options else None
 
     async def async_select_option(self, option: str) -> None:
-        lens_param = self._map.get(option, "main")
-        try:
-            session = async_get_clientsession(self.hass)
-            await session.get(f"http://{self._ip}:{self._port}/lens?type={lens_param}", timeout=3)
-            self._attr_current_option = option
-        except Exception:
-            pass
+        await self.coordinator.async_send_command(f"/lens?type={quote(option.lower())}")
+        await self.coordinator.async_request_refresh()
+
 
 class HACamModeSelect(HACamSelectEntity):
-    """Operating mode selection (Always On vs On-Demand)."""
-    
-    def __init__(self, entry_id, ip_address: str, http_port: int):
-        super().__init__(entry_id, ip_address, http_port)
-        self._attr_name = "Operating Mode"
-        self._attr_unique_id = f"{entry_id}_mode"
-        self._attr_icon = "mdi:cog"
-        self._attr_options = ["On-Demand", "Always On (24/7)"]
-        self._attr_current_option = "On-Demand"
+    """Operating mode selection (On-Demand vs Always On)."""
 
-    async def async_update(self):
-        try:
-            session = async_get_clientsession(self.hass)
-            async with session.get(f"http://{self._ip}:{self._port}/status", timeout=2) as response:
-                if response.status == 200:
-                    data = await response.json()
-                    mode = data.get("mode", "on_demand")
-                    self._attr_current_option = "Always On (24/7)" if mode == "always_on" else "On-Demand"
-        except Exception:
-            pass
+    _attr_name = "Operating Mode"
+    _attr_icon = "mdi:cog"
+    _attr_options = ["On-Demand", "Always On (24/7)"]
+
+    def __init__(self, coordinator: HAIPCameraCoordinator) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{coordinator.entry_id}_mode"
+
+    @property
+    def current_option(self) -> str:
+        data = self.coordinator.data or {}
+        mode = data.get("mode", "on_demand")
+        return "Always On (24/7)" if mode == "always_on" else "On-Demand"
 
     async def async_select_option(self, option: str) -> None:
         mode_param = "always_on" if option == "Always On (24/7)" else "on_demand"
-        try:
-            session = async_get_clientsession(self.hass)
-            await session.get(f"http://{self._ip}:{self._port}/mode?type={mode_param}", timeout=3)
-            self._attr_current_option = option
-        except Exception:
-            pass
+        await self.coordinator.async_send_command(f"/mode?type={mode_param}")
+        await self.coordinator.async_request_refresh()
 
-# ORIENTATION SELECT ENTITY
+
 class HACamOrientationSelect(HACamSelectEntity):
     """Orientation selection entity for Home Assistant IP Camera."""
-    
-    def __init__(self, entry_id, ip_address: str, http_port: int):
-        super().__init__(entry_id, ip_address, http_port)
-        self._attr_name = "Camera Orientation"
-        self._attr_unique_id = f"{entry_id}_orientation"
-        self._attr_icon = "mdi:screen-rotation"
-        self._attr_options = ["Landscape", "Portrait"]
-        self._attr_current_option = "Landscape"
-        self._attr_available = True
 
-    async def async_update(self):
-        try:
-            session = async_get_clientsession(self.hass)
-            async with session.get(f"http://{self._ip}:{self._port}/status", timeout=2) as response:
-                if response.status == 200:
-                    data = await response.json()
-                    orientation = data.get("orientation", "landscape")
-                    self._attr_current_option = "Portrait" if orientation == "portrait" else "Landscape"
-                    self._attr_available = True
-                else:
-                    self._attr_available = False
-        except Exception:
-            self._attr_available = False
+    _attr_name = "Camera Orientation"
+    _attr_icon = "mdi:screen-rotation"
+    _attr_options = ["Landscape", "Portrait"]
+
+    def __init__(self, coordinator: HAIPCameraCoordinator) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{coordinator.entry_id}_orientation"
+
+    @property
+    def current_option(self) -> str:
+        data = self.coordinator.data or {}
+        orientation = data.get("orientation", "landscape")
+        return "Portrait" if orientation == "portrait" else "Landscape"
 
     async def async_select_option(self, option: str) -> None:
         orientation_param = "portrait" if option == "Portrait" else "landscape"
-        try:
-            session = async_get_clientsession(self.hass)
-            await session.get(f"http://{self._ip}:{self._port}/orientation?type={orientation_param}", timeout=3)
-            self._attr_current_option = option
-        except Exception:
-            pass
+        await self.coordinator.async_send_command(f"/orientation?type={orientation_param}")
+        await self.coordinator.async_request_refresh()
 
-async def async_setup_entry(hass, entry, async_add_entities):
-    data = hass.data[DOMAIN][entry.entry_id]
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    async_add_entities: AddEntitiesCallback,
+) -> None:
+    coordinator: HAIPCameraCoordinator = hass.data[DOMAIN][entry.entry_id]
     async_add_entities([
-        HACamLensSelect(entry.entry_id, data["ip_address"], data["http_port"]),
-        HACamModeSelect(entry.entry_id, data["ip_address"], data["http_port"]),
-        HACamOrientationSelect(entry.entry_id, data["ip_address"], data["http_port"])
+        HACamLensSelect(coordinator),
+        HACamModeSelect(coordinator),
+        HACamOrientationSelect(coordinator),
     ])

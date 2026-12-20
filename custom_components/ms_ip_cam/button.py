@@ -1,33 +1,44 @@
+"""Button platform for Home Assistant IP Camera."""
+
+from __future__ import annotations
+
+from typing import Any
+
 from homeassistant.components.button import ButtonEntity
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-DOMAIN = "ha_ip_camera"
+from .coordinator import DOMAIN, HAIPCameraCoordinator
 
-class CameraShutterButton(ButtonEntity):
+
+class CameraShutterButton(CoordinatorEntity[HAIPCameraCoordinator], ButtonEntity):
+    """Triggers a still photo capture saved on the phone."""
+
     _attr_has_entity_name = True
-    
-    def __init__(self, entry_id, ip_address: str, http_port: int):
-        self._entry_id = entry_id
-        self._attr_name = "Shutter Button"
-        self._attr_unique_id = f"{entry_id}_shutter"
-        self._attr_icon = "mdi:camera-iris"
-        self._ip = ip_address
-        self._port = http_port
+    _attr_name = "Shutter Button"
+    _attr_icon = "mdi:camera-iris"
+
+    def __init__(self, coordinator: HAIPCameraCoordinator) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{coordinator.entry_id}_shutter"
 
     @property
-    def device_info(self):
+    def device_info(self) -> dict[str, Any]:
         return {
-            "identifiers": {(DOMAIN, self._entry_id)},
+            "identifiers": {(DOMAIN, self.coordinator.entry_id)},
         }
 
     async def async_press(self) -> None:
         """Handle the button press."""
-        try:
-            session = async_get_clientsession(self.hass)
-            await session.get(f"http://{self._ip}:{self._port}/shutter", timeout=3)
-        except Exception:
-            pass
+        await self.coordinator.async_send_command("/shutter")
 
-async def async_setup_entry(hass, entry, async_add_entities):
-    data = hass.data[DOMAIN][entry.entry_id]
-    async_add_entities([CameraShutterButton(entry.entry_id, data["ip_address"], data["http_port"])])
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    async_add_entities: AddEntitiesCallback,
+) -> None:
+    coordinator: HAIPCameraCoordinator = hass.data[DOMAIN][entry.entry_id]
+    async_add_entities([CameraShutterButton(coordinator)])

@@ -1,120 +1,97 @@
-import logging
+"""Camera platform for Home Assistant IP Camera."""
+
+from __future__ import annotations
+
+from typing import Any
+
 from homeassistant.components.camera import Camera, CameraEntityFeature
-from homeassistant.components.ffmpeg import async_get_image
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-_LOGGER = logging.getLogger(__name__)
-DOMAIN = "ha_ip_camera"
+from . import SW_VERSION
+from .coordinator import DOMAIN, HAIPCameraCoordinator
 
-class MyProCamera(Camera):
-    """Home Assistant IP Camera implementation with robust background support."""
-    
+
+class MyProCamera(CoordinatorEntity[HAIPCameraCoordinator], Camera):
+    """Home Assistant IP Camera supporting On-Demand and Always-On streaming."""
+
     _attr_has_entity_name = True
     _attr_name = "Camera Feed"
-    
-    def __init__(self, entry_id, rtsp_url, ip_address, http_port):
-        super().__init__()
-        self._attr_unique_id = f"{entry_id}_camera"
-        self._rtsp_url = rtsp_url
-        self._ip = ip_address
-        self._port = http_port
-        self._attr_supported_features = CameraEntityFeature.STREAM
-        self._attr_use_stream_for_stills = True # Better aspect ratio handling
-        self._entry_id = entry_id
-        self._attr_extra_state_attributes = {}
-        self._attr_available = True
-        self._attr_is_streaming = False
-        self._attr_is_recording = False
-        self._attr_brand = "Mukesh Saw"
-        self._attr_model = "Pro IP Camera"
+    _attr_supported_features = CameraEntityFeature.STREAM
+    _attr_brand = "Mukesh Saw"
+    _attr_model = "Android IP Camera"
+
+    def __init__(self, coordinator: HAIPCameraCoordinator) -> None:
+        CoordinatorEntity.__init__(self, coordinator)
+        Camera.__init__(self)
+        self._attr_unique_id = f"{coordinator.entry_id}_camera"
 
     @property
-    def device_info(self):
+    def device_info(self) -> dict[str, Any]:
         return {
-            "identifiers": {(DOMAIN, self._entry_id)},
-            "name": f"Home Assistant IP Camera ({self._ip})",
+            "identifiers": {(DOMAIN, self.coordinator.entry_id)},
+            "name": f"Home Assistant IP Camera ({self.coordinator.ip_address})",
             "manufacturer": "Mukesh Saw",
-            "model": "Pro Android Monitor",
-            "sw_version": "2.1.0",
+            "model": "Android IP Camera",
+            "sw_version": SW_VERSION,
         }
 
-    async def stream_source(self):
-        """Return the RTSP stream source."""
-        return self._rtsp_url
-
-    async def async_update(self):
-        """Update camera status and handle dynamic orientation fixes."""
-        try:
-            session = async_get_clientsession(self.hass)
-            async with session.get(f"http://{self._ip}:{self._port}/status", timeout=5) as response:
-                if response.status == 200:
-                    data = await response.json()
-                    
-                    self._attr_is_recording = data.get("is_recording", False)
-                    self._attr_is_streaming = data.get("is_streaming", False)
-                    
-                    orientation = data.get("orientation", "landscape")
-                    is_landscape = orientation == "landscape"
-                    
-                    # Force standard dimensions and rotation based on orientation
-                    if is_landscape:
-                        # For Landscape: 16:9 aspect ratio
-                        # If it's cropped, we ensure no rotation is applied by the frontend
-                        width, height = 1280, 720
-                        self._attr_extra_state_attributes = {
-                            "is_recording": self._attr_is_recording,
-                            "is_streaming": self._attr_is_streaming,
-                            "lens": data.get("lens", "main"),
-                            "orientation": "landscape",
-                            "stream_width": 1280,
-                            "stream_height": 720,
-                            "aspect_ratio": "16:9",
-                            "rotation": 0 
-                        }
-                    else:
-                        # For Portrait: 9:16 aspect ratio
-                        width, height = 720, 1280
-                        self._attr_extra_state_attributes = {
-                            "is_recording": self._attr_is_recording,
-                            "is_streaming": self._attr_is_streaming,
-                            "lens": data.get("lens", "main"),
-                            "orientation": "portrait",
-                            "stream_width": 720,
-                            "stream_height": 1280,
-                            "aspect_ratio": "9:16",
-                            "rotation": 0
-                        }
-                    
-                    self._attr_available = True
-                else:
-                    self._attr_available = False
-        except Exception as e:
-            _LOGGER.debug("Update failed for %s: %s", self._ip, e)
-            self._attr_available = False
-
     @property
-    def is_on(self):
-        """Always return true to keep the entity visible in the UI."""
+    def is_on(self) -> bool:
+        """Keep entity active/tappable so On-Demand streams can be started from HA/HomeKit."""
         return True
 
     @property
-    def is_recording(self):
-        return self._attr_is_recording
+    def is_streaming(self) -> bool:
+        data = self.coordinator.data or {}
+        return bool(data.get("is_streaming", False))
 
     @property
-    def is_streaming(self):
-        return self._attr_is_streaming
+    def is_recording(self) -> bool:
+        data = self.coordinator.data or {}
+        return bool(data.get("is_recording", False))
 
     @property
-    def extra_state_attributes(self):
-        return self._attr_extra_state_attributes
+    def extra_state_attributes(self) -> dict[str, Any]:
+        data = self.coordinator.data or {}
+        orientation = data.get("orientation", "landscape")
+        is_landscape = orientation == "landscape"
+        width = data.get("stream_width", 1280 if is_landscape else 720)
+        height = data.get("stream_height", 720 if is_landscape else 1280)
+        return {
+            "mode": data.get("mode", "on_demand"),
+            "is_recording": bool(data.get("is_recording", False)),
+            "is_streaming": bool(data.get("is_streaming", False)),
+            "server_active": bool(data.get("server_active", False)),
+            "client_count": int(data.get("client_count", 0)),
+            "lens": data.get("lens", "main"),
+            "orientation": orientation,
+            "stream_width": width,
+            "stream_height": height,
+            "aspect_ratio": "16:9" if is_landscape else "9:16",
+            "rotation": 0,
+        }
+
+    async def stream_source(self) -> str:
+        """Wake camera if in On-Demand standby, then return the RTSP stream source."""
+        data = self.coordinator.data or {}
+        if data.get("mode", "on_demand") == "on_demand" and not data.get("server_active", False):
+            await self.coordinator.async_wake()
+        return self.coordinator.rtsp_url
+
+    async def async_camera_image(
+        self, width: int | None = None, height: int | None = None
+    ) -> bytes | None:
+        """Return a JPEG snapshot without waking an idle On-Demand camera."""
+        return await self.coordinator.async_fetch_snapshot()
 
 
-async def async_setup_entry(hass, entry, async_add_entities):
-    data = hass.data[DOMAIN][entry.entry_id]
-    async_add_entities([MyProCamera(
-        entry.entry_id,
-        data["rtsp_url"], 
-        data["ip_address"], 
-        data["http_port"]
-    )])
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    async_add_entities: AddEntitiesCallback,
+) -> None:
+    coordinator: HAIPCameraCoordinator = hass.data[DOMAIN][entry.entry_id]
+    async_add_entities([MyProCamera(coordinator)])
