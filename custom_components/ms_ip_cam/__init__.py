@@ -11,7 +11,7 @@ from homeassistant.helpers import device_registry as dr
 from .coordinator import DOMAIN, HAIPCameraCoordinator
 
 PLATFORMS = ["camera", "switch", "select", "button"]
-SW_VERSION = "2.3.0"
+SW_VERSION = "2.3.1"
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
