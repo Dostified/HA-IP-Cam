@@ -2,20 +2,40 @@
   "config": {
     "step": {
       "user": {
-        "title": "Connect Android IP Camera",
-        "description": "Enter the RTSP URL shown in the MS IP Cam app and its HTTP control port.",
+        "title": "Select Detected Camera",
+        "description": "MS IP Cam apps found on your local network. Choose one or enter an address manually.",
         "data": {
-          "rtsp_url": "RTSP Stream URL",
-          "http_port": "HTTP Control Port"
+          "device": "Camera"
+        }
+      },
+      "manual": {
+        "title": "Connect Android IP Camera",
+        "description": "Enter your phone's IP address or the exact RTSP URL shown in the MS IP Cam app (the port is parsed automatically from the URL).",
+        "data": {
+          "connection_url": "Phone IP or RTSP URL"
+        }
+      },
+      "zeroconf_confirm": {
+        "title": "Add {name}",
+        "description": "Found {name} at {ip} on your local network. Click Submit to add it with zero configuration."
+      },
+      "credentials": {
+        "title": "Authentication Required",
+        "description": "{name} ({ip}) has username/password protection enabled. Enter your RTSP credentials from the app Settings.",
+        "data": {
+          "username": "Username",
+          "password": "Password"
         }
       }
     },
     "error": {
-      "cannot_connect": "Could not connect to the phone's HTTP control server. Check IP, port, and Wi-Fi.",
-      "invalid_rtsp_url": "Please enter a valid rtsp:// stream URL."
+      "cannot_connect": "Could not reach the phone on the local network. Make sure the app is running on the same Wi-Fi.",
+      "invalid_rtsp_url": "Please enter a valid phone IP address or rtsp:// stream URL.",
+      "invalid_auth": "Invalid username or password. Check the credentials in the app Settings."
     },
     "abort": {
-      "already_configured": "This camera is already configured."
+      "already_configured": "This camera is already configured.",
+      "cannot_connect": "Could not reach the discovered camera."
     }
   }
 }
