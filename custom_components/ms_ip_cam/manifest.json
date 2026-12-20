@@ -7,5 +7,6 @@
   "dependencies": ["stream"],
   "iot_class": "local_polling",
   "config_flow": true,
-  "version": "2.2.1"
+  "zeroconf": ["_msipcam._tcp.local."],
+  "version": "2.3.0"
 }
