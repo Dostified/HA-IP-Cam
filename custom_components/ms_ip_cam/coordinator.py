@@ -13,7 +13,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 _LOGGER = logging.getLogger(__name__)
-DOMAIN = "ha_ip_camera"
+DOMAIN = "ms_ip_cam"
 POLL_INTERVAL = timedelta(seconds=15)
 
 
