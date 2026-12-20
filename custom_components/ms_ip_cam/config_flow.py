@@ -10,7 +10,7 @@ import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-DOMAIN = "ha_ip_camera"
+DOMAIN = "ms_ip_cam"
 
 
 class HAIPCameraConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
